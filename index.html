@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>ビッグファイブ性格診断</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card-bg: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --text-main: #1f2933;
+      --text-sub: #6b7280;
+      --border-soft: #e5e7eb;
+      --error: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1rem 1rem 2.5rem;
+    }
+
+    header {
+      margin-bottom: 1rem;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      margin: 0.5rem 0;
+    }
+
+    header p {
+      margin: 0.25rem 0;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+    }
+
+    .info-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border-radius: 0.75rem;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .question-card {
+      border-radius: 0.75rem;
+      border: 1px solid var(--border-soft);
+      padding: 0.75rem 0.75rem 0.6rem;
+      margin-bottom: 0.5rem;
+      background-color: #ffffff;
+      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+    }
+
+    .question-card:hover {
+      border-color: rgba(37, 99, 235, 0.45);
+      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
+      background-color: #f9fafb;
+    }
+
+    .question-card.missing {
+      border-color: var(--error);
+      box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.3);
+    }
+
+    .question-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .question-title {
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .question-meta {
+      font-size: 0.7rem;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-top: 0.15rem;
+    }
+
+    .option-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.3rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      font-size: 0.78rem;
+      cursor: pointer;
+      background-color: #ffffff;
+      transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+    }
+
+    .option-label:hover {
+      border-color: rgba(37, 99, 235, 0.5);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.18);
+    }
+
+    .option-label input[type="radio"] {
+      accent-color: var(--accent);
+    }
+
+    .option-text {
+      white-space: nowrap;
+    }
+
+    .scale-legend {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .scale-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+    }
+
+    .scale-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.15rem;
+      height: 1.15rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      font-size: 0.7rem;
+      font-weight: 600;
+      background-color: #ffffff;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 0.55rem 1.3rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: background-color 0.15s, box-shadow 0.15s, transform 0.05s;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #ffffff;
+      box-shadow: 0 10px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    }
+
+    .btn-secondary {
+      background-color: #e5e7eb;
+      color: #374151;
+    }
+
+    .btn-secondary:hover {
+      background-color: #d1d5db;
+    }
+
+    .error-text {
+      font-size: 0.8rem;
+      color: var(--error);
+      margin-top: 0.25rem;
+    }
+
+    .result-section {
+      margin-top: 1rem;
+      display: none;
+    }
+
+    .result-section.visible {
+      display: block;
+    }
+
+    .result-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr);
+      gap: 1rem;
+    }
+
+    .chart-container {
+      position: relative;
+      min-height: 260px;
+    }
+
+    .score-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .score-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.3rem 0;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .score-dim {
+      font-weight: 600;
+    }
+
+    .score-val {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dim-desc {
+      margin-top: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    /* サブ尺度（下位項目）の表示 */
+    .facet-details {
+      margin-top: 1rem;
+      font-size: 0.83rem;
+    }
+
+    .facet-group {
+      border-top: 1px dashed #e5e7eb;
+      padding-top: 0.55rem;
+      margin-top: 0.55rem;
+    }
+
+    .facet-group-title {
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      font-size: 0.9rem;
+    }
+
+    .facet-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.2rem 0;
+    }
+
+    .facet-item-main {
+      font-weight: 500;
+    }
+
+    .facet-score {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      margin-left: 0.3rem;
+    }
+
+    .facet-desc {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin-top: 0.15rem;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 0.75rem 0.75rem 2rem;
+      }
+      header h1 {
+        font-size: 1.25rem;
+      }
+      .result-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .chart-container {
+        min-height: 260px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .options-row {
+        gap: 0.15rem;
+      }
+      .option-label {
+        font-size: 0.72rem;
+        padding: 0.25rem 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <span class="info-chip">ビッグファイブ性格診断（50項目）</span>
+      <h1>ビッグファイブ性格診断</h1>
+      <p>直感に近いものを選んでください。1問につき「全くちがう(1)」〜「全くそうだ(5)」から1つだけ選択します。</p>
+      <p>※「∗」が付いた質問は，内部でスコアを逆転して計算します。</p>
+    </header>
+
+    <section class="card">
+      <div class="scale-legend">
+        <span><span class="scale-number">1</span>全くちがう</span>
+        <span><span class="scale-number">2</span>あまりそうではない</span>
+        <span><span class="scale-number">3</span>どちらともいえない</span>
+        <span><span class="scale-number">4</span>まあまあそうだ</span>
+        <span><span class="scale-number">5</span>全くそうだ</span>
+      </div>
+
+      <form id="testForm">
+        <div id="questionsContainer"></div>
+
+        <div class="actions">
+          <button type="button" class="btn-primary" id="submitBtn">
+            診断する
+          </button>
+          <button type="button" class="btn-secondary" id="resetBtn">
+            すべてリセット
+          </button>
+          <span id="errorMessage" class="error-text" style="display:none;"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="resultSection" class="result-section">
+      <div class="card">
+        <h2 style="font-size:1.1rem; margin-top:0;">診断結果</h2>
+        <p style="font-size:0.85rem; color:var(--text-sub); margin-top:0.25rem;">
+          各次元の合計点（10〜50点）をレーダーチャートで表示しています。
+        </p>
+        <div class="result-layout">
+          <div class="chart-container">
+            <canvas id="resultChart"></canvas>
+          </div>
+          <div>
+            <ul class="score-list">
+              <li><span class="score-dim">Em（情動安定性）</span><span class="score-val" id="scoreEm"></span></li>
+              <li><span class="score-dim">Ex（外向性）</span><span class="score-val" id="scoreEx"></span></li>
+              <li><span class="score-dim">C（誠実性）</span><span class="score-val" id="scoreC"></span></li>
+              <li><span class="score-dim">A（調和性）</span><span class="score-val" id="scoreA"></span></li>
+              <li><span class="score-dim">P（開放性）</span><span class="score-val" id="scoreP"></span></li>
+            </ul>
+            <div class="dim-desc">
+              <strong>スコアの目安</strong><br>
+              ・高いほどその特性が強い傾向を示します。<br>
+              ・Emは「不安・気分の変動のしやすさ」に関する指標です。<br>
+              ・Ex（外向性）、C（誠実性）、A（協調性）、P（新しい体験への開放性）もバランスを見るための目安として活用してください。
+            </div>
+          </div>
+        </div>
+
+        <!-- サブ尺度（下位項目）の結果 -->
+        <div id="facetDetails" class="facet-details"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 質問定義（reverse: true はスコアを 6 - value で反転）
+    // facet: Em1〜Em5, Ex1〜Ex5, C1〜C5, A1〜A5, P1〜P5
+    const questions = [
+      { id: 1, text: "憂鬱になりやすい", trait: "Em", facet: "Em3", reverse: false },
+      { id: 2, text: "自分がみじめな人間に思える", trait: "Em", facet: "Em4", reverse: false },
+      { id: 3, text: "ものごとがうまく行かないのではないかと，よく心配する", trait: "Em", facet: "Em1", reverse: false },
+      { id: 4, text: "小さなことにはくよくよしない ∗", trait: "Em", facet: "Em1", reverse: true },
+      { id: 5, text: "見捨てられた感じがする", trait: "Em", facet: "Em3", reverse: false },
+      { id: 6, text: "自分には全然価値がないように思えることがある", trait: "Em", facet: "Em4", reverse: false },
+      { id: 7, text: "陽気になったり陰気になったり，気分が変りやすい", trait: "Em", facet: "Em5", reverse: false },
+      { id: 8, text: "よく緊張する", trait: "Em", facet: "Em2", reverse: false },
+      { id: 9, text: "明るいときと暗いときの気分の差が大きい", trait: "Em", facet: "Em5", reverse: false },
+      { id: 10, text: "緊張してふるえるようなことはない ∗", trait: "Em", facet: "Em2", reverse: true },
+
+      { id: 11, text: "大勢でわいわい騒ぐのが好きである", trait: "Ex", facet: "Ex3", reverse: false },
+      { id: 12, text: "地味で目立つことはない ∗", trait: "Ex", facet: "Ex5", reverse: true },
+      { id: 13, text: "にぎやかな所が好きである", trait: "Ex", facet: "Ex4", reverse: false },
+      { id: 14, text: "大勢の人の中にいるのが好きである", trait: "Ex", facet: "Ex3", reverse: false },
+      { id: 15, text: "もの静かである ∗", trait: "Ex", facet: "Ex1", reverse: true },
+      { id: 16, text: "人の上に立つことが多い", trait: "Ex", facet: "Ex2", reverse: false },
+      { id: 17, text: "人に指示を与えるような立場に立つことが多い", trait: "Ex", facet: "Ex2", reverse: false },
+      { id: 18, text: "じっとしているのが嫌いである", trait: "Ex", facet: "Ex1", reverse: false },
+      { id: 19, text: "人から注目されるとうれしい", trait: "Ex", facet: "Ex5", reverse: false },
+      { id: 20, text: "スポーツ観戦で我を忘れて応援することがある", trait: "Ex", facet: "Ex4", reverse: false },
+
+      { id: 21, text: "あまりきっちりした人間ではない ∗", trait: "C", facet: "C1", reverse: true },
+      { id: 22, text: "仕事を投げやりにしてしまうことがある ∗", trait: "C", facet: "C3", reverse: true },
+      { id: 23, text: "よく考えてから行動する", trait: "C", facet: "C5", reverse: false },
+      { id: 24, text: "仕事は計画的にするようにしている", trait: "C", facet: "C5", reverse: false },
+      { id: 25, text: "責任感が乏しいといわれることがある ∗", trait: "C", facet: "C3", reverse: true },
+      { id: 26, text: "まじめな努力家である", trait: "C", facet: "C2", reverse: false },
+      { id: 27, text: "根気が続かないほうである ∗", trait: "C", facet: "C2", reverse: true },
+      { id: 28, text: "几帳面である", trait: "C", facet: "C1", reverse: false },
+      { id: 29, text: "しんどいことはやりたくない ∗", trait: "C", facet: "C4", reverse: true },
+      { id: 30, text: "欲望のままに行動してしまうようなことは，ほとんどない", trait: "C", facet: "C4", reverse: false },
+
+      { id: 31, text: "誰に対しても優しく親切にふるまうようにしている", trait: "A", facet: "A5", reverse: false },
+      { id: 32, text: "人には暖かく友好的に接している", trait: "A", facet: "A1", reverse: false },
+      { id: 33, text: "人の気持ちを積極的に理解しようとは思わない ∗", trait: "A", facet: "A4", reverse: true },
+      { id: 34, text: "あまり親切な人間ではない ∗", trait: "A", facet: "A1", reverse: true },
+      { id: 35, text: "人情深いほうだと思う", trait: "A", facet: "A2", reverse: false },
+      { id: 36, text: "人のよろこびを自分のことのように喜べる", trait: "A", facet: "A4", reverse: false },
+      { id: 37, text: "どうしても好きになれない人がたくさんいる ∗", trait: "A", facet: "A3", reverse: true },
+      { id: 38, text: "出会った人はたいがい好きになる", trait: "A", facet: "A3", reverse: false },
+      { id: 39, text: "気配りをするほうである", trait: "A", facet: "A2", reverse: false },
+      { id: 40, text: "人を馬鹿にしているといわれることがある ∗", trait: "A", facet: "A5", reverse: true },
+
+      { id: 41, text: "芸術作品に接すると鳥肌がたち興奮をおぼえることがある", trait: "P", facet: "P3", reverse: false },
+      { id: 42, text: "美や芸術にはあまり関心がない ∗", trait: "P", facet: "P3", reverse: true },
+      { id: 43, text: "考えることは面白い", trait: "P", facet: "P1", reverse: false },
+      { id: 44, text: "イメージがあふれ出てくる", trait: "P", facet: "P2", reverse: false },
+      { id: 45, text: "自分の感じたことを大切にする", trait: "P", facet: "P4", reverse: false },
+      { id: 46, text: "変わった人だとよくいわれる", trait: "P", facet: "P5", reverse: false },
+      { id: 47, text: "空想の世界をさまようことはほとんどない ∗", trait: "P", facet: "P2", reverse: true },
+      { id: 48, text: "好奇心が強い", trait: "P", facet: "P1", reverse: false },
+      { id: 49, text: "感情豊かな人間である", trait: "P", facet: "P4", reverse: false },
+      { id: 50, text: "別世界に行ってみたい", trait: "P", facet: "P5", reverse: false }
+    ];
+
+    const traitLabels = {
+      Em: "Em（情動安定性）",
+      Ex: "Ex（外向性）",
+      C:  "C（誠実性）",
+      A:  "A（調和性）",
+      P:  "P（開放性）"
+    };
+
+    const traitOrder = ["Em", "Ex", "C", "A", "P"];
+
+    // サブ尺度の説明
+    const facetMeta = {
+      // 外向性
+      Ex1: { label: "活動（Ex1）", group: "Ex", desc: "じっとしているのが嫌いで、よくしゃべる。" },
+      Ex2: { label: "支配（Ex2）", group: "Ex", desc: "他人を導いたり、コントロールするのが好き。" },
+      Ex3: { label: "群居（Ex3）", group: "Ex", desc: "みんなでわいわいやるのが好きで、グループにいるほどエネルギーが増える。" },
+      Ex4: { label: "興奮追求（Ex4）", group: "Ex", desc: "刺激が強い環境を好み、他人と戦うのも好き。" },
+      Ex5: { label: "注意獲得（Ex5）", group: "Ex", desc: "他人に注目されたり、大勢のなかで目立つのが好き。" },
+
+      // 愛着性
+      A1: { label: "温厚（A1）", group: "A", desc: "他人に優しく接し、親切にしてやるのが好き。" },
+      A2: { label: "協調（A2）", group: "A", desc: "周囲に誰かがいると、めちゃくちゃ気を使うタイプ。" },
+      A3: { label: "信頼（A3）", group: "A", desc: "他人をすぐに信頼し、いろんなタイプの人を好きになれる。" },
+      A4: { label: "共感（A4）", group: "A", desc: "他人の感情を簡単に理解し、相手の感情を自分のことのように感じられるタイプ。" },
+      A5: { label: "他者尊重（A5）", group: "A", desc: "他人を見下さず、すべての人へ平等に接するのがうまい。" },
+
+      // 統制性
+      C1: { label: "几帳面（C1）", group: "C", desc: "細かいところまでこだわり、何事にも丁寧にしっかり行う。" },
+      C2: { label: "執着（C2）", group: "C", desc: "難しいものごとでも根気よく続けられるタイプ。" },
+      C3: { label: "責任感（C3）", group: "C", desc: "約束は必ず守り、決めたことを途中で放り出さないタイプ。" },
+      C4: { label: "自己統制（C4）", group: "C", desc: "衝動や欲望に流されずに、感情をコントロールするのがうまい。" },
+      C5: { label: "計画（C5）", group: "C", desc: "綿密なプランを立てるのがうまい。" },
+
+      // 情動性
+      Em1: { label: "心配性（Em1）", group: "Em", desc: "将来のことに対して不安にならないし、細かいことに心配にならない。" },
+      Em2: { label: "緊張（Em2）", group: "Em", desc: "感情がたかぶって頭が白くなったり、体が震えてパフォーマンスが下がるタイプ。" },
+      Em3: { label: "抑うつ（Em3）", group: "Em", desc: "孤独に弱く、誰かから冷たくされるとすぐ憂鬱になってしまうタイプ。" },
+      Em4: { label: "自己批判（Em4）", group: "Em", desc: "脳内に自分へのネガティブな思考がうずまきやすいタイプ。" },
+      Em5: { label: "気分変動（Em5）", group: "Em", desc: "すぐにポジティブになったかと思えば、すぐにネガティブになってしまうタイプ。" },
+
+      // 遊戯性
+      P1: { label: "進取（P1）", group: "P", desc: "見知らぬものに飛びつき、いろいろと考えるのが好きなタイプ。" },
+      P2: { label: "空想（P2）", group: "P", desc: "斬新なイメージを作り出すのが好きで、ずっと空想するのが好きなタイプ。" },
+      P3: { label: "芸術への関心（P3）", group: "P", desc: "アートや美しいものが大好きで、畏敬の念を覚えやすいタイプ。" },
+      P4: { label: "内的経験への敏感（P4）", group: "P", desc: "いろいろな感情を味わい、自分の感覚にすぐ気づくのが得意。" },
+      P5: { label: "奔放（P5）", group: "P", desc: "自分が思ったことを自由にやるのが好きなタイプ。" }
+    };
+
+    // グループの表示順
+    const facetGroups = {
+      Ex: { title: "外向性（Ex）", order: ["Ex1", "Ex2", "Ex3", "Ex4", "Ex5"] },
+      A:  { title: "愛着性（A）", order: ["A1", "A2", "A3", "A4", "A5"] },
+      C:  { title: "統制性（C）", order: ["C1", "C2", "C3", "C4", "C5"] },
+      Em: { title: "情動性（Em）", order: ["Em1", "Em2", "Em3", "Em4", "Em5"] },
+      P:  { title: "遊戯性（P）", order: ["P1", "P2", "P3", "P4", "P5"] }
+    };
+
+    const questionsContainer = document.getElementById("questionsContainer");
+    const errorMessage = document.getElementById("errorMessage");
+    const resultSection = document.getElementById("resultSection");
+    const scoreEm = document.getElementById("scoreEm");
+    const scoreEx = document.getElementById("scoreEx");
+    const scoreC = document.getElementById("scoreC");
+    const scoreA = document.getElementById("scoreA");
+    const scoreP = document.getElementById("scoreP");
+    const facetDetails = document.getElementById("facetDetails");
+
+    let radarChart = null;
+
+    // 質問の描画
+    function renderQuestions() {
+      const frag = document.createDocumentFragment();
+
+      questions.forEach((q, index) => {
+        const card = document.createElement("div");
+        card.className = "question-card";
+        card.dataset.questionId = q.id;
+
+        const header = document.createElement("div");
+        header.className = "question-header";
+
+        const title = document.createElement("div");
+        title.className = "question-title";
+        title.textContent = `${index + 1}. ${q.text}`;
+
+        const meta = document.createElement("div");
+        meta.className = "question-meta";
+        meta.textContent = traitLabels[q.trait] || q.trait;
+
+        header.appendChild(title);
+        header.appendChild(meta);
+
+        const optionsRow = document.createElement("div");
+        optionsRow.className = "options-row";
+
+        const labels = [
+          "全くちがう(1)",
+          "あまりそうではない(2)",
+          "どちらともいえない(3)",
+          "まあまあそうだ(4)",
+          "全くそうだ(5)"
+        ];
+
+        for (let value = 1; value <= 5; value++) {
+          const label = document.createElement("label");
+          label.className = "option-label";
+
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = `q${q.id}`;
+          input.value = String(value);
+
+          const spanText = document.createElement("span");
+          spanText.className = "option-text";
+          spanText.textContent = labels[value - 1];
+
+          label.appendChild(input);
+          label.appendChild(spanText);
+          optionsRow.appendChild(label);
+        }
+
+        card.appendChild(header);
+        card.appendChild(optionsRow);
+        frag.appendChild(card);
+      });
+
+      questionsContainer.appendChild(frag);
+    }
+
+    renderQuestions();
+
+    // スコア計算
+    function calculateScores() {
+      const traitScores = {
+        Em: 0,
+        Ex: 0,
+        C: 0,
+        A: 0,
+        P: 0
+      };
+
+      const facetScores = {}; // Em1〜P5
+
+      let missingQuestions = [];
+
+      // 強調クラスをリセット
+      document
+        .querySelectorAll(".question-card.missing")
+        .forEach((el) => el.classList.remove("missing"));
+
+      questions.forEach((q) => {
+        const selected = document.querySelector(
+          `input[name="q${q.id}"]:checked`
+        );
+        if (!selected) {
+          missingQuestions.push(q.id);
+          const card = document.querySelector(
+            `.question-card[data-question-id="${q.id}"]`
+          );
+          if (card) {
+            card.classList.add("missing");
+          }
+          return;
+        }
+
+        let value = parseInt(selected.value, 10);
+        if (q.reverse) {
+          value = 6 - value; // 1↔5, 2↔4, 3↔3
+        }
+
+        traitScores[q.trait] += value;
+
+        if (q.facet) {
+          if (!facetScores[q.facet]) {
+            facetScores[q.facet] = 0;
+          }
+          facetScores[q.facet] += value;
+        }
+      });
+
+      if (missingQuestions.length > 0) {
+        return { ok: false, missingQuestions, traitScores: null, facetScores: null };
+      }
+
+      return { ok: true, missingQuestions: [], traitScores, facetScores };
+    }
+
+    // レーダーチャート描画
+    function renderChart(traitScores) {
+      const ctx = document.getElementById("resultChart").getContext("2d");
+      const data = traitOrder.map((t) => traitScores[t]);
+
+      if (radarChart) {
+        radarChart.destroy();
+      }
+
+      radarChart = new Chart(ctx, {
+        type: "radar",
+        data: {
+          labels: traitOrder,
+          datasets: [
+            {
+              label: "スコア",
+              data: data,
+              fill: true,
+              backgroundColor: "rgba(37, 99, 235, 0.23)",
+              borderColor: "rgba(37, 99, 235, 1)",
+              borderWidth: 2,
+              pointBackgroundColor: "rgba(37, 99, 235, 1)",
+              pointBorderColor: "#ffffff",
+              pointRadius: 4,
+              pointHoverRadius: 5,
+              pointHitRadius: 12
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              suggestedMin: 10,
+              suggestedMax: 50,
+              ticks: {
+                stepSize: 5,
+                backdropColor: "transparent"
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.5)"
+              },
+              angleLines: {
+                color: "rgba(148, 163, 184, 0.6)"
+              },
+              pointLabels: {
+                font: {
+                  size: 11
+                }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const trait = traitOrder[ctx.dataIndex];
+                  return `${traitLabels[trait] || trait}: ${ctx.formattedValue} 点`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 次元の合計点テキスト更新
+    function updateScoreText(traitScores) {
+      scoreEm.textContent = `${traitScores.Em} / 50`;
+      scoreEx.textContent = `${traitScores.Ex} / 50`;
+      scoreC.textContent = `${traitScores.C} / 50`;
+      scoreA.textContent = `${traitScores.A} / 50`;
+      scoreP.textContent = `${traitScores.P} / 50`;
+    }
+
+    // サブ尺度（Em1〜P5）の表示更新
+    function updateFacetDetails(facetScores) {
+      // 1サブ尺度あたり2項目 → 最大 10点
+      const maxPerFacet = 10;
+
+      facetDetails.innerHTML = "";
+
+      const intro = document.createElement("p");
+      intro.style.margin = "0 0 0.4rem 0";
+      intro.style.fontSize = "0.8rem";
+      intro.style.color = "var(--text-sub)";
+      intro.textContent = "※各サブ尺度は、同じ番号（Ex1, Em2 など）の項目2問の合計（最大10点）です。どの部分が強いかの参考にしてください。";
+      facetDetails.appendChild(intro);
+
+      // 表示順は Ex → A → C → Em → P
+      const groupOrder = ["Ex", "A", "C", "Em", "P"];
+
+      groupOrder.forEach((groupKey) => {
+        const groupInfo = facetGroups[groupKey];
+        if (!groupInfo) return;
+
+        const groupDiv = document.createElement("div");
+        groupDiv.className = "facet-group";
+
+        const title = document.createElement("div");
+        title.className = "facet-group-title";
+        title.textContent = groupInfo.title;
+        groupDiv.appendChild(title);
+
+        groupInfo.order.forEach((facetKey) => {
+          const meta = facetMeta[facetKey];
+          if (!meta) return;
+
+          const score = facetScores[facetKey] || 0;
+
+          const itemDiv = document.createElement("div");
+          itemDiv.className = "facet-item";
+
+          const left = document.createElement("div");
+          const main = document.createElement("div");
+          main.className = "facet-item-main";
+          main.textContent = meta.label;
+
+          const desc = document.createElement("div");
+          desc.className = "facet-desc";
+          desc.textContent = meta.desc;
+
+          left.appendChild(main);
+          left.appendChild(desc);
+
+          const right = document.createElement("div");
+          right.className = "facet-score";
+          right.textContent = `${score} / ${maxPerFacet}`;
+
+          itemDiv.appendChild(left);
+          itemDiv.appendChild(right);
+
+          groupDiv.appendChild(itemDiv);
+        });
+
+        facetDetails.appendChild(groupDiv);
+      });
+    }
+
+    // イベント設定
+    document.getElementById("submitBtn").addEventListener("click", () => {
+      const result = calculateScores();
+
+      if (!result.ok) {
+        errorMessage.style.display = "block";
+        errorMessage.textContent =
+          "未回答の質問があります（赤枠部分）。すべての質問に回答してください。";
+        resultSection.classList.remove("visible");
+        return;
+      }
+
+      errorMessage.style.display = "none";
+
+      updateScoreText(result.traitScores);
+      renderChart(result.traitScores);
+      updateFacetDetails(result.facetScores);
+
+      resultSection.classList.add("visible");
+      resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("testForm").reset();
+      errorMessage.style.display = "none";
+      errorMessage.textContent = "";
+      document
+        .querySelectorAll(".question-card.missing")
+        .forEach((el) => el.classList.remove("missing"));
+      if (radarChart) {
+        radarChart.destroy();
+        radarChart = null;
+      }
+      resultSection.classList.remove("visible");
+      facetDetails.innerHTML = "";
+    });
+  </script>
+</body>
+</html>
